@@ -53,6 +53,17 @@ export default function App() {
   const [lista, setLista] = useState([]);
   // En "Hazla tuya" se ve la foto; al arrastrarla se cambia por el modelo 3D, que gira y luego vuelve a la foto.
   const [girando, setGirando] = useState(false);
+
+  // Celular: la vitrina está fija a la pantalla y se suelta cuando su sección termina.
+  useEffect(() => {
+    const seccion = document.querySelector("#vitrina"), fijo = document.querySelector(".vitrina__fijo");
+    if (!seccion || !fijo) return;
+    const revisar = () => fijo.classList.toggle("se-suelta", seccion.getBoundingClientRect().bottom <= window.innerHeight);
+    revisar();
+    window.addEventListener("scroll", revisar, { passive: true });
+    window.addEventListener("resize", revisar);
+    return () => { window.removeEventListener("scroll", revisar); window.removeEventListener("resize", revisar); };
+  }, []);
   const [grupo, setGrupo] = useState("modelo"); // en el celular se ve un grupo de opciones a la vez
   const giro = useRef({ angulo: 0, tocando: false, ultimo: 0, x: 0 });
   const [fotos, setFotos] = useState({ actual: null, previa: null });
