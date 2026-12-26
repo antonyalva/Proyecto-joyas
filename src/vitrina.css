@@ -171,3 +171,15 @@
   .cine figcaption { right: auto; left: 0.9rem; top: calc(var(--barra) + 0.5rem); bottom: auto; }
   #taller:has(.cine) .escena { padding-top: 0; }
 }
+
+/* Celular: al bajar, la barra del navegador se esconde y la pantalla crece. Con el alto dinámico
+   cada sección llena siempre lo que se ve y no asoma la siguiente por abajo. */
+@supports (height: 100dvh) {
+  @media (max-width: 820px) {
+    .vitrina__fijo { height: 100dvh; }
+    .escena { min-height: 100dvh; }
+    main #arma:has(.foto-real) { height: 100dvh; }
+    .foto-real__marco { width: min(100%, calc(100dvh - var(--barra) - 24.5rem)); }
+    .cine { height: 100dvh; margin-bottom: -100dvh; }
+  }
+}
