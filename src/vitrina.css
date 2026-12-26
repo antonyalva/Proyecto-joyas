@@ -172,14 +172,26 @@
   #taller:has(.cine) .escena { padding-top: 0; }
 }
 
-/* Celular: al bajar, la barra del navegador se esconde y la pantalla crece. Con el alto dinámico
-   cada sección llena siempre lo que se ve y no asoma la siguiente por abajo. */
-@supports (height: 100dvh) {
+/* Celular: al bajar, la barra del navegador se esconde y la pantalla crece. Los escenarios miden
+   la pantalla grande (nunca asoma la sección siguiente) y su contenido la pantalla chica (nunca
+   queda tapado). Nada cambia de tamaño mientras se hace scroll. */
+@supports (height: 100lvh) {
   @media (max-width: 820px) {
-    .vitrina__fijo { height: 100dvh; }
-    .escena { min-height: 100dvh; }
-    main #arma:has(.foto-real) { height: 100dvh; }
-    .foto-real__marco { width: min(100%, calc(100dvh - var(--barra) - 24.5rem)); }
-    .cine { height: 100dvh; margin-bottom: -100dvh; }
+    .vitrina__fijo { height: 100lvh; }
+    .capa { bottom: auto; height: 100svh; }
+    .portada__texto::before, .ficha__texto::before { bottom: -14rem; }
+    .escena { min-height: 100lvh; }
+    main #arma:has(.foto-real) { height: 100lvh; padding-bottom: calc(100lvh - 100svh + 0.75rem); }
+    .cine { height: 100lvh; margin-bottom: -100lvh; }
   }
+}
+
+/* Celular: barra sin fondo y sin botón, solo el nombre; así la pantalla se siente más amplia.
+   El nombre se pone blanco mientras está sobre el video del taller. */
+@media (max-width: 820px) {
+  html:root { --barra: 3.25rem; }
+  body .barra { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; pointer-events: none; }
+  body .barra .boton { display: none; }
+  .barra__marca { pointer-events: auto; transition: color 0.25s; }
+  .sobre-video .barra__marca { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 }

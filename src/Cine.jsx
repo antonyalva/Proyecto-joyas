@@ -50,6 +50,7 @@ export default function Cine({ seccion }) {
       const r = zona.getBoundingClientRect();
       const alto = window.innerHeight;
       if (r.top < alto * 2.5 && r.bottom > -alto) cargar();
+      document.documentElement.classList.toggle("sobre-video", r.top < 30 && r.bottom > 30);
       // Cada clip va con su texto: está a la mitad cuando el texto pasa por la línea de lectura
       // (el centro de la pantalla; en el celular más abajo, donde descansa la tarjeta).
       const textos = zona.querySelectorAll(".escena__texto");
@@ -81,7 +82,7 @@ export default function Cine({ seccion }) {
       pintado = clave;
     };
     pedido = requestAnimationFrame(pintar);
-    return () => cancelAnimationFrame(pedido);
+    return () => { cancelAnimationFrame(pedido); document.documentElement.classList.remove("sobre-video"); };
   }, [seccion]);
 
   return (
