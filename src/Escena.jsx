@@ -14,7 +14,11 @@ const GEMA = {
   rubi: { color: "#e0214f", fuego: 0 },
   zafiro: { color: "#2a5fe0", fuego: 0 },
 };
-const CERA = new THREE.Color("#2b8c95");
+const CERA = new THREE.Color("#c8923a"); // cera color miel, para que todo el proceso se lea en tonos de oro
+const FRIO = new THREE.Color("#000000");
+const AL_ROJO = new THREE.Color("#ff5a0a");
+const BRASA = new THREE.Color("#ff9b2e");
+const CHISPAS = 80;
 const NIEBLA = "#eceff2";
 const RC = 6; // radio de la rueda de sortijas
 const RC_PORTADA = 4.2; // radio con que se ve en la portada
@@ -139,11 +143,41 @@ function Tuya({ config, foto }) {
 
   const mat = useMemo(() => ({
     metal: metalNuevo(METAL.amarillo),
-    alambre: new THREE.MeshBasicMaterial({ wireframe: true, color: "#131d27", transparent: true, opacity: 0, depthWrite: false, fog: false }),
+    alambre: new THREE.MeshBasicMaterial({ wireframe: true, color: "#8a6516", transparent: true, opacity: 0, depthWrite: false, fog: false }),
     gema: gemaNueva("diamante"),
     chica: gemaNueva("diamante"),
   }), []);
   useEffect(() => () => Object.values(mat).forEach((x) => x.dispose()), [mat]);
+
+  // Fundición: el chorro de oro líquido que cae sobre la pieza y las chispas que saltan.
+  const chorro = useRef();
+  const chispas = useRef();
+  const fuego = useMemo(() => {
+    // Chispa redonda con el borde difuminado.
+    const lienzo = document.createElement("canvas");
+    lienzo.width = lienzo.height = 32;
+    const c = lienzo.getContext("2d");
+    const brillo = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    brillo.addColorStop(0, "#ffffff");
+    brillo.addColorStop(0.35, "rgba(255,255,255,0.9)");
+    brillo.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = brillo;
+    c.fillRect(0, 0, 32, 32);
+    const punto = new THREE.CanvasTexture(lienzo);
+    const puntos = new THREE.BufferGeometry();
+    puntos.setAttribute("position", new THREE.BufferAttribute(new Float32Array(CHISPAS * 3), 3));
+    return {
+      chorro: new THREE.CylinderGeometry(0.022, 0.05, 7, 14, 1, true).translate(0, 3.5, 0),
+      puntos,
+      punto,
+      liquido: new THREE.MeshBasicMaterial({ color: "#ffab2e", transparent: true, opacity: 0, toneMapped: false, fog: false, depthWrite: false }),
+      chispa: new THREE.PointsMaterial({
+        color: "#ffb347", size: 0.11, map: punto, transparent: true, opacity: 0, toneMapped: false, fog: false,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      }),
+    };
+  }, []);
+  useEffect(() => () => Object.values(fuego).forEach((x) => x.dispose()), [fuego]);
   useEffect(() => {
     mat.gema.color.set(GEMA[config.piedra].color);
     mat.gema.iridescence = GEMA[config.piedra].fuego;
@@ -190,6 +224,30 @@ function Tuya({ config, foto }) {
     mat.metal.metalness = fundido;
     mat.metal.roughness = 0.62 - 0.2 * fundido - 0.32 * engastado;
 
+    // En la fundición la pieza está al rojo vivo; al pasar al engaste se enfría y queda en oro pulido.
+    const calor = limitar(1 - Math.abs(a.f - 2) / 0.8);
+    mat.metal.emissive.copy(FRIO).lerp(AL_ROJO, calor);
+    mat.metal.emissiveIntensity = calor * 1.05;
+    mat.metal.color.lerp(BRASA, calor * 0.8);
+    mat.metal.roughness += calor * 0.3;
+    const hayFuego = calor > 0.01;
+    chorro.current.visible = chispas.current.visible = hayFuego;
+    if (hayFuego) {
+      const t = sinMovimiento ? 0 : estado.clock.elapsedTime;
+      fuego.liquido.opacity = calor;
+      fuego.chispa.opacity = calor;
+      chorro.current.scale.set(1 + 0.22 * Math.sin(t * 11), 1, 1 + 0.22 * Math.cos(t * 9));
+      const p = fuego.puntos.attributes.position;
+      for (let i = 0; i < CHISPAS; i++) {
+        // Cada chispa repite su salto: sale del punto donde cae el oro y vuelve a caer.
+        const vida = (t * (0.7 + (i % 5) * 0.09) + i * 0.618) % 1;
+        const angulo = i * 2.399;
+        const empuje = 0.5 + ((i * 37) % 10) * 0.09;
+        p.setXYZ(i, Math.cos(angulo) * empuje * vida, 1.15 + (1.6 + (i % 4) * 0.3) * vida - 3.4 * vida * vida, Math.sin(angulo) * empuje * vida);
+      }
+      p.needsUpdate = true;
+    }
+
     // Las piedras llegan al final: bajan a su sitio durante el engaste.
     for (const malla of [mCentro.current, mChicas.current]) {
       if (!malla) continue;
@@ -202,6 +260,8 @@ function Tuya({ config, foto }) {
 
   return (
     <group ref={raiz} visible={false}>
+      <mesh ref={chorro} geometry={fuego.chorro} material={fuego.liquido} position-y={1.15} visible={false} />
+      <points ref={chispas} geometry={fuego.puntos} material={fuego.chispa} visible={false} frustumCulled={false} />
       <group ref={giro}>
         <group position-y={-0.25}>
           <mesh geometry={geo.fina.metal} material={mat.metal} />
@@ -225,7 +285,8 @@ export default function Escena({ config, activo, foto }) {
     >
       <fog attach="fog" args={[NIEBLA, 9.6, 19]} />
       <Rueda />
-      <Tuya config={config} foto={foto} />
+      {/* Con fotos en "Hazla tuya" y en el taller, la sortija 3D suelta solo se usa como respaldo. */}
+      {!foto && <Tuya config={config} foto={foto} />}
       <Environment resolution={256} frames={1}>
         <color attach="background" args={["#8d949c"]} />
         <Lightformer form="rect" intensity={7} position={[0, 6, 0]} target={[0, 0, 0]} scale={[9, 9, 1]} />

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
+import Cine from "./Cine.jsx";
 import { N, leer, medir, pose, scrollDe } from "./recorrido.js";
 import {
   ARREGLOS, JOYAS, MAPA, METALES, MODELOS, PASOS, PIEDRAS, SORTIJAS, TALLAS, TELEFONO, TIPOS, etiqueta, wa,
@@ -11,7 +12,14 @@ const Giro = lazy(() => import("./Giro.jsx"));
 const img = (id) => `./img/catalogo/${id}.webp`;
 const porId = Object.fromEntries(JOYAS.map((j) => [j.id, j]));
 const QUILATES = { amarillo: ["18", "21", "24"], blanco: ["18"], rosado: ["18"] };
+const conCine = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const OTRAS = TIPOS.filter(([tipo]) => tipo !== "sortija");
+const FOTOS_TALLER = [
+  "Pantalla con el modelo 3D de una sortija en líneas doradas",
+  "Modelo de la sortija tallado en cera verde sobre el banco del joyero",
+  "Oro fundido cayendo de un crisol a un molde de fundición",
+  "Sortija de oro en una prensa de madera mientras se fija el diamante",
+];
 
 const hayWebGL = (() => {
   try {
@@ -45,6 +53,7 @@ export default function App() {
   const [lista, setLista] = useState([]);
   // En "Hazla tuya" se ve la foto; al arrastrarla se cambia por el modelo 3D, que gira y luego vuelve a la foto.
   const [girando, setGirando] = useState(false);
+  const [grupo, setGrupo] = useState("modelo"); // en el celular se ve un grupo de opciones a la vez
   const giro = useRef({ angulo: 0, tocando: false, ultimo: 0, x: 0 });
   const [fotos, setFotos] = useState({ actual: null, previa: null });
   const [sinFoto, setSinFoto] = useState(() => new Set());
@@ -279,16 +288,27 @@ export default function App() {
                 </figcaption>
               </figure>
             )}
-            <form className="escena__texto armar" onSubmit={(e) => e.preventDefault()}>
+            <form className="escena__texto armar" data-grupo={grupo} onSubmit={(e) => e.preventDefault()}>
               <h2>Hazla tuya</h2>
               <p className="armar__ayuda">Cambia lo que quieras y mírala al instante.</p>
+              <div className="armar__pestanas">
+                {[["modelo", "Modelo"], ["oro", "Oro"], ["piedra", "Piedra"], ["talla", "Talla"]].map(([clave, texto]) => (
+                  <button key={clave} type="button" aria-pressed={grupo === clave} onClick={() => setGrupo(clave)}>{texto}</button>
+                ))}
+              </div>
+              <div className="armar__grupo" data-g="modelo">
               <Opciones titulo="Modelo" nombre="modelo" valor={config.modelo} opciones={MODELOS.sortija} alElegir={(v) => elegir("modelo", v)} />
-              <div className="armar__par">
+              </div>
+              <div className="armar__par armar__grupo" data-g="oro">
               <Opciones titulo="Oro" nombre="metal" valor={config.metal} opciones={METALES.map(([k, t]) => [k, t.replace("Oro ", "")])} alElegir={(v) => elegir("metal", v)} />
               <Opciones titulo="Quilates" nombre="quilates" valor={config.quilates} opciones={QUILATES[config.metal].map((q) => [q, `${q}k`])} alElegir={(v) => elegir("quilates", v)} />
               </div>
+              <div className="armar__grupo" data-g="piedra">
               <Opciones titulo="Piedra" nombre="piedra" valor={config.piedra} opciones={PIEDRAS} alElegir={(v) => elegir("piedra", v)} />
+              </div>
+              <div className="armar__grupo" data-g="talla">
               <Opciones titulo="Talla de la piedra" nombre="talla" valor={config.talla} opciones={TALLAS} alElegir={(v) => elegir("talla", v)} />
+              </div>
               <p className="armar__resumen" aria-live="polite">{resumen}.</p>
               <a className="boton" target="_blank" rel="noopener"
                 href={wa(`Hola, Joyería Pulido. Armé esta sortija en su web y quiero cotizarla: ${resumen.toLowerCase()}.`)}>
@@ -298,6 +318,7 @@ export default function App() {
           </section>
 
           <section id="taller" aria-label="Cómo se hace tu sortija">
+            {conCine && <Cine seccion="taller" />}
             {PASOS.map(([titulo, texto], i) => (
               <article className="escena escena--izq" data-parada key={titulo}>
                 <div className="escena__texto">
@@ -305,6 +326,12 @@ export default function App() {
                   <h2>{titulo}</h2>
                   <p className="bajada">{texto}</p>
                 </div>
+                {!conCine && (
+                  <figure className="taller__foto">
+                    <img src={`./img/taller/paso-${i + 1}.webp`} alt={FOTOS_TALLER[i]} loading="lazy" width="880" height="1100" />
+                    <figcaption>Imagen ilustrativa generada por computadora.</figcaption>
+                  </figure>
+                )}
               </article>
             ))}
           </section>

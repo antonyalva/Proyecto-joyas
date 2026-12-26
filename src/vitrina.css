@@ -93,25 +93,79 @@
 }
 .foto-real button:hover { background: var(--tinta); color: var(--nacar); }
 
+.armar__pestanas { display: none; }
+
 @media (max-width: 820px) {
-  /* En el celular la foto queda fija arriba y las opciones pasan por debajo: siempre se ve lo que se cambia. */
-  main #arma:has(.foto-real) { display: block; padding-top: var(--barra); }
-  .foto-real {
-    position: sticky; top: var(--barra); z-index: 2; height: 40svh; align-content: center; gap: 0.25rem;
-    margin-inline: -0.75rem; padding: 0.3rem 0.75rem 0.5rem;
+  /* En el celular "Hazla tuya" es una sola pantalla que no se mueve: la sortija grande arriba
+     y abajo un panel fijo con un grupo de opciones a la vez. */
+  main #arma:has(.foto-real) {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.5rem;
+    height: 100svh; min-height: 0; padding: calc(var(--barra) + 0.25rem) 0.75rem 0.75rem;
   }
-  .foto-real.es-visible {
-    background: color-mix(in srgb, var(--perla) 90%, transparent);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid color-mix(in srgb, var(--linea) 70%, transparent);
+  .foto-real { grid-column: 1; grid-row: 1; min-height: 0; align-content: center; gap: 0.35rem; }
+  .foto-real__marco { width: min(100%, calc(100svh - var(--barra) - 24.5rem)); }
+  .foto-real figcaption { font-size: 0.68rem; gap: 0.15rem; max-width: none; line-height: 1.3; }
+  .foto-real figcaption strong { font-size: 0.82rem; }
+  .foto-real + .armar { grid-row: 2; gap: 0.6rem; padding: 0.9rem 1rem 1rem; min-width: 0; }
+  /* Un fieldset no se encoge por debajo de su contenido si no se le dice. */
+  .armar__grupo, .armar__grupo .opciones { min-width: 0; }
+  .armar__grupo .opciones { margin: 0; padding: 0; border: 0; }
+  .armar h2 { font-size: 1.5rem; }
+
+  .armar__pestanas { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--linea); }
+  .armar__pestanas button {
+    padding: 0.55rem 0.2rem; border: 0; background: none; cursor: pointer; margin-bottom: -1px;
+    font: 600 0.9rem/1.2 var(--texto); color: var(--tinta-2); border-bottom: 2px solid transparent;
   }
-  /* Sin foto se ve la sortija 3D, que va fija en la mitad de arriba: el bloque solo le guarda el sitio. */
-  .foto-real:not(.es-visible) { position: static; height: calc(50svh - var(--barra)); align-content: end; }
-  .foto-real:not(.es-visible) .foto-real__marco { display: none; }
-  .foto-real i { display: none; }
-  .foto-real__marco { width: auto; height: calc(40svh - 4.6rem); }
-  .foto-real figcaption { font-size: 0.7rem; gap: 0.25rem; max-width: none; }
-  .foto-real button { padding: 0.3rem 0.85rem; font-size: 0.8rem; }
-  .foto-real + .armar { margin-top: 0.75rem; }
+  .armar__pestanas button[aria-pressed="true"] { color: var(--tinta); border-bottom-color: var(--tinta); }
+  .armar__grupo { display: none; min-height: 2.6rem; }
+  .armar[data-grupo="modelo"] [data-g="modelo"], .armar[data-grupo="piedra"] [data-g="piedra"],
+  .armar[data-grupo="talla"] [data-g="talla"] { display: block; }
+  .armar[data-grupo="oro"] [data-g="oro"] { display: flex; flex-wrap: nowrap; gap: 0.5rem 1.2rem; }
+  /* Las opciones van en una fila que se desliza hacia los lados. */
+  .armar__grupo .opciones__lista { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+  .armar__grupo .opciones__lista::-webkit-scrollbar { display: none; }
+  .armar__par .opciones__lista { margin-inline: 0; padding-inline: 0; }
+  .armar__grupo .opcion { flex: none; }
+  .armar__grupo legend { display: none; }
+  .armar__par legend { display: block; font-size: 0.75rem; margin-bottom: 0.25rem; }
+  .armar__resumen { padding-top: 0.6rem; font-size: 0.9rem; min-height: 3.4rem; }
 }
 @media (prefers-reduced-motion: reduce) { .foto-real__nueva { animation: none; } .foto-real__previa { animation-duration: 0.01s; } }
+
+/* Taller: una imagen por paso, en el lado libre de la pantalla. */
+.taller__foto { grid-column: 2; grid-row: 1; margin: 0; justify-self: center; display: grid; gap: 0.5rem; width: min(100%, 27rem, 58svh); }
+.taller__foto img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px; box-shadow: 0 24px 50px -24px rgba(19, 29, 39, 0.45); }
+.taller__foto figcaption { font-size: 0.78rem; color: var(--tinta-2); text-align: center; }
+#taller .escena__texto { grid-row: 1; }
+@media (max-width: 820px) {
+  #taller .escena { align-content: end; gap: 0.6rem; padding-top: calc(var(--barra) + 0.5rem); }
+  .taller__foto { grid-column: 1; grid-row: 1; width: 100%; gap: 0.3rem; }
+  .taller__foto img { aspect-ratio: auto; height: calc(100svh - var(--barra) - 16.5rem); min-height: 12rem; }
+  .taller__foto figcaption { font-size: 0.68rem; }
+  #taller .escena__texto { grid-row: 2; }
+}
+
+/* Taller en video: llena toda la pantalla mientras se recorre la sección; el scroll mueve el video
+   y el texto pasa por encima. */
+.cine { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; z-index: 0; pointer-events: none; overflow: hidden; background: #17120d; }
+.cine__fondo { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(42px) brightness(0.5) saturate(1.15); }
+.cine__marco { position: absolute; inset: 0; margin: 0; }
+.cine__video {
+  position: absolute; top: 0; right: 0; height: 100%; width: auto; max-width: 100%; aspect-ratio: 4 / 5;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%); mask-image: linear-gradient(to right, transparent, #000 22%);
+}
+.cine figcaption { position: absolute; right: 1rem; bottom: 0.7rem; font-size: 0.72rem; color: rgba(255, 255, 255, 0.72); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+#taller .escena { position: relative; z-index: 1; }
+@media (min-width: 821px) {
+  #taller:has(.cine) .escena__texto { color: #fff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55); }
+  #taller:has(.cine) .escena__texto h2 { color: #fff; }
+  #taller:has(.cine) .escena__texto .paso { color: #f0c96a; }
+  #taller:has(.cine) .escena__texto .bajada { color: rgba(255, 255, 255, 0.88); }
+}
+@media (max-width: 820px) {
+  .cine__fondo { display: none; }
+  .cine__video { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; -webkit-mask-image: none; mask-image: none; }
+  .cine figcaption { right: auto; left: 0.9rem; top: calc(var(--barra) + 0.5rem); bottom: auto; }
+  #taller:has(.cine) .escena { padding-top: 0; }
+}
