@@ -48,12 +48,14 @@
   .capa { padding: 0 0.75rem 0.75rem; align-items: end; }
   .portada { place-items: end center; }
   .ficha { grid-template-columns: 1fr; }
-  .portada__texto, .ficha__texto {
-    width: 100%; max-width: none; padding: 1.3rem 1.25rem 1.4rem; border-radius: 14px;
-    background: color-mix(in srgb, var(--nacar) 88%, transparent);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid color-mix(in srgb, var(--linea) 60%, transparent);
+  /* Sin tarjeta: el texto va directo sobre el fondo, como en computadora. Las sortijas que pasan
+     por abajo se desvanecen en el fondo en vez de quedar tapadas por una caja. */
+  .portada__texto, .ficha__texto { position: relative; isolation: isolate; width: 100%; max-width: none; padding: 0 0.5rem 0.6rem; }
+  .portada__texto::before, .ficha__texto::before {
+    content: ""; position: absolute; z-index: -1; inset: -6rem -0.75rem -0.75rem; pointer-events: none;
+    background: linear-gradient(to top, var(--velo) 0, var(--velo) calc(100% - 6.5rem), transparent);
   }
+  .vitrina { --velo: color-mix(in srgb, var(--perla) 55%, var(--sombra)); }
   .portada h1 { font-size: clamp(1.9rem, 8.5vw, 2.5rem); }
   .ficha h2 { font-size: clamp(1.9rem, 8.5vw, 2.5rem); }
   .pasar { margin-top: 1rem; justify-content: space-between; }
